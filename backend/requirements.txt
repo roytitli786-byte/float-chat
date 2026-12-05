@@ -1,0 +1,21 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.7.0
+pydantic-settings>=2.3.0
+python-dotenv>=1.0.1
+
+# Database & Spatial
+sqlalchemy>=2.0.30
+psycopg[binary]>=3.1.19
+geoalchemy2>=0.15.2
+
+# ARGO & Oceanographic Data
+argopy>=0.1.15
+xarray>=2024.6.0
+netCDF4>=1.7.1
+gsw>=3.6.19
+
+# RAG, LLM & SQL Parsing
+chromadb>=0.5.3
+groq>=0.9.0
+sqlglot>=25.0.0
