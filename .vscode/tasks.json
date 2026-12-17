@@ -1,0 +1,140 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "check-database",
+			"type": "shell",
+			"command": "C:\\Users\\User\\OneDrive\\Desktop\\float-chat\\.venv\\Scripts\\python.exe",
+			"args": [
+				"-c",
+				"import os\nos.chdir('backend')\nfrom app.config import settings\nfrom sqlalchemy import create_engine,text\nengine=create_engine(settings.database_url,pool_pre_ping=True)\nwith engine.connect() as c:\n print('database_reachable=True')\n print('postgis_installed=',c.execute(text(\"SELECT installed_version IS NOT NULL FROM pg_available_extensions WHERE name='postgis'\")).scalar())\n print('tables=',c.execute(text(\"SELECT array_agg(table_name ORDER BY table_name) FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('argo_floats','argo_profiles','argo_measurements')\" )).scalar())\n print('counts=',tuple(c.execute(text('SELECT (SELECT COUNT(*) FROM argo_floats),(SELECT COUNT(*) FROM argo_profiles),(SELECT COUNT(*) FROM argo_measurements)')).one()))\nengine.dispose()"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "check-database-script",
+			"type": "shell",
+			"command": "C:\\Users\\User\\OneDrive\\Desktop\\float-chat\\.venv\\Scripts\\python.exe",
+			"args": [
+				"C:\\Users\\User\\.copilot\\session-state\\d7492fd2-df48-466b-835a-9584a430c70f\\files\\db_check.py"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "install-backend-dependencies",
+			"type": "shell",
+			"command": "C:\\Users\\User\\OneDrive\\Desktop\\float-chat\\.venv\\Scripts\\python.exe",
+			"args": [
+				"-m",
+				"pip",
+				"install",
+				"-r",
+				"C:\\Users\\User\\OneDrive\\Desktop\\float-chat\\backend\\requirements.txt"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "pip-version",
+			"type": "shell",
+			"command": "C:\\Users\\User\\OneDrive\\Desktop\\float-chat\\.venv\\Scripts\\python.exe",
+			"args": [
+				"-m",
+				"pip",
+				"--version"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "install-pydantic-settings",
+			"type": "shell",
+			"command": "C:\\Users\\User\\OneDrive\\Desktop\\float-chat\\.venv\\Scripts\\python.exe",
+			"args": [
+				"-m",
+				"pip",
+				"install",
+				"pydantic-settings>=2.3.0"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "install-backend-deps-now",
+			"type": "shell",
+			"command": "C:\\Users\\User\\OneDrive\\Desktop\\float-chat\\.venv\\Scripts\\python.exe",
+			"args": [
+				"-m",
+				"pip",
+				"install",
+				"-r",
+				"C:\\Users\\User\\OneDrive\\Desktop\\float-chat\\backend\\requirements.txt"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "create-test-venv",
+			"type": "shell",
+			"command": "C:\\Windows\\py.exe",
+			"args": [
+				"-3.12",
+				"-m",
+				"venv",
+				"C:\\Users\\User\\.copilot\\session-state\\d7492fd2-df48-466b-835a-9584a430c70f\\files\\testvenv"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "create-test-venv-global",
+			"type": "shell",
+			"command": "C:\\Program Files\\WindowsApps\\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\\python.exe",
+			"args": [
+				"-m",
+				"venv",
+				"C:\\Users\\User\\.copilot\\session-state\\d7492fd2-df48-466b-835a-9584a430c70f\\files\\testvenv"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "create-test-venv-windowsapps",
+			"type": "shell",
+			"command": "C:\\Users\\User\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe",
+			"args": [
+				"-m",
+				"venv",
+				"C:\\Users\\User\\.copilot\\session-state\\d7492fd2-df48-466b-835a-9584a430c70f\\files\\testvenv"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "install-testvenv-deps",
+			"type": "shell",
+			"command": "C:\\Users\\User\\.copilot\\session-state\\d7492fd2-df48-466b-835a-9584a430c70f\\files\\testvenv\\Scripts\\python.exe",
+			"args": [
+				"-m",
+				"pip",
+				"install",
+				"-r",
+				"C:\\Users\\User\\OneDrive\\Desktop\\float-chat\\backend\\requirements.txt"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "check-db-testvenv",
+			"type": "shell",
+			"command": "C:\\Users\\User\\.copilot\\session-state\\d7492fd2-df48-466b-835a-9584a430c70f\\files\\testvenv\\Scripts\\python.exe",
+			"args": [
+				"C:\\Users\\User\\.copilot\\session-state\\d7492fd2-df48-466b-835a-9584a430c70f\\files\\db_check.py"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}

@@ -8,3 +8,5 @@ __pycache__/
 chroma_data/
 node_modules/
 dist/
+backend/data/raw/
+backend/data/processed/

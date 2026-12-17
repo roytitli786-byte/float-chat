@@ -12,6 +12,7 @@ def _make_mock_argo_dataset() -> xr.Dataset:
             "TIME": ("N_POINTS", times),
             "PLATFORM_NUMBER": ("N_POINTS", [2902201, 2902201]),
             "CYCLE_NUMBER": ("N_POINTS", [42, 42]),
+            "DIRECTION": ("N_POINTS", ["A", "A"]),
             "PRES": ("N_POINTS", [10.0, 50.0]),
             "PRES_QC": ("N_POINTS", [1, 1]),
             "TEMP": ("N_POINTS", [28.4, 99.9]),

@@ -18,6 +18,15 @@ def _clean_qc(val) -> int | None:
     return int(f) if f is not None else None
 
 
+def _flatten_var(pts: xr.Dataset, name: str, n_points: int, n_prof: int | None = None, n_lev: int | None = None) -> np.ndarray:
+    if name not in pts:
+        return np.full(n_points, np.nan)
+    arr = np.asarray(pts[name].values)
+    if n_prof is not None and n_lev is not None:
+        return np.broadcast_to(arr.reshape(n_prof, -1), (n_prof, n_lev)).reshape(-1)
+    return arr.reshape(-1)
+
+
 def extract_qc_records(ds: xr.Dataset, strict_qc: bool = True) -> list[dict]:
     """
     Convert an argopy/xarray dataset into normalized profile + measurement rows,
@@ -30,25 +39,48 @@ def extract_qc_records(ds: xr.Dataset, strict_qc: bool = True) -> list[dict]:
     pts = ds.argo.point2profile() if "N_PROF" not in ds.dims and hasattr(ds, "argo") else ds
     records: list[dict] = []
 
-    n_points = pts.sizes.get("N_POINTS", 0)
-    if n_points == 0:
+    if "N_POINTS" in pts.sizes:
+        n_points = int(pts.sizes["N_POINTS"])
+        if n_points == 0:
+            return []
+        lat_arr = _flatten_var(pts, "LATITUDE", n_points)
+        lon_arr = _flatten_var(pts, "LONGITUDE", n_points)
+        time_arr = _flatten_var(pts, "TIME", n_points)
+        wmo_arr = _flatten_var(pts, "PLATFORM_NUMBER", n_points)
+        cyc_arr = _flatten_var(pts, "CYCLE_NUMBER", n_points) if "CYCLE_NUMBER" in pts else np.zeros(n_points)
+
+        pres_arr = _flatten_var(pts, "PRES", n_points)
+        temp_arr = _flatten_var(pts, "TEMP", n_points)
+        psal_arr = _flatten_var(pts, "PSAL", n_points)
+        doxy_arr = _flatten_var(pts, "DOXY", n_points)
+
+        pres_qc_arr = _flatten_var(pts, "PRES_QC", n_points)
+        temp_qc_arr = _flatten_var(pts, "TEMP_QC", n_points)
+        psal_qc_arr = _flatten_var(pts, "PSAL_QC", n_points)
+        doxy_qc_arr = _flatten_var(pts, "DOXY_QC", n_points)
+    elif "N_PROF" in pts.sizes and "N_LEVELS" in pts.sizes:
+        n_prof = int(pts.sizes["N_PROF"])
+        n_lev = int(pts.sizes["N_LEVELS"])
+        n_points = n_prof * n_lev
+        if n_points == 0:
+            return []
+        lat_arr = _flatten_var(pts, "LATITUDE", n_points, n_prof, n_lev)
+        lon_arr = _flatten_var(pts, "LONGITUDE", n_points, n_prof, n_lev)
+        time_arr = _flatten_var(pts, "TIME", n_points, n_prof, n_lev)
+        wmo_arr = _flatten_var(pts, "PLATFORM_NUMBER", n_points, n_prof, n_lev)
+        cyc_arr = _flatten_var(pts, "CYCLE_NUMBER", n_points, n_prof, n_lev) if "CYCLE_NUMBER" in pts else np.zeros(n_points)
+
+        pres_arr = _flatten_var(pts, "PRES", n_points, n_prof, n_lev)
+        temp_arr = _flatten_var(pts, "TEMP", n_points, n_prof, n_lev)
+        psal_arr = _flatten_var(pts, "PSAL", n_points, n_prof, n_lev)
+        doxy_arr = _flatten_var(pts, "DOXY", n_points, n_prof, n_lev)
+
+        pres_qc_arr = _flatten_var(pts, "PRES_QC", n_points, n_prof, n_lev)
+        temp_qc_arr = _flatten_var(pts, "TEMP_QC", n_points, n_prof, n_lev)
+        psal_qc_arr = _flatten_var(pts, "PSAL_QC", n_points, n_prof, n_lev)
+        doxy_qc_arr = _flatten_var(pts, "DOXY_QC", n_points, n_prof, n_lev)
+    else:
         return []
-
-    lat_arr = pts["LATITUDE"].values
-    lon_arr = pts["LONGITUDE"].values
-    time_arr = pts["TIME"].values
-    wmo_arr = pts["PLATFORM_NUMBER"].values
-    cyc_arr = pts["CYCLE_NUMBER"].values if "CYCLE_NUMBER" in pts else np.zeros(n_points)
-
-    pres_arr = pts["PRES"].values if "PRES" in pts else np.full(n_points, np.nan)
-    temp_arr = pts["TEMP"].values if "TEMP" in pts else np.full(n_points, np.nan)
-    psal_arr = pts["PSAL"].values if "PSAL" in pts else np.full(n_points, np.nan)
-    doxy_arr = pts["DOXY"].values if "DOXY" in pts else np.full(n_points, np.nan)
-
-    pres_qc_arr = pts["PRES_QC"].values if "PRES_QC" in pts else np.full(n_points, np.nan)
-    temp_qc_arr = pts["TEMP_QC"].values if "TEMP_QC" in pts else np.full(n_points, np.nan)
-    psal_qc_arr = pts["PSAL_QC"].values if "PSAL_QC" in pts else np.full(n_points, np.nan)
-    doxy_qc_arr = pts["DOXY_QC"].values if "DOXY_QC" in pts else np.full(n_points, np.nan)
 
     for i in range(n_points):
         lat = _clean_float(lat_arr[i])

@@ -1,66 +1,33 @@
 import sqlglot
 from sqlglot import exp
-from app.config import settings
-
-ALLOWED_TABLES = {"argo_floats", "argo_profiles", "argo_measurements"}
-FORBIDDEN_NODES = (
-    exp.Insert,
-    exp.Update,
-    exp.Delete,
-    exp.Drop,
-    exp.Alter,
-    exp.Create,
-    exp.Truncate,
-    exp.Grant,
-    exp.Revoke,
-)
 
 
-def validate_and_rewrite_sql(sql: str, max_rows: int | None = None) -> str:
-    cleaned = sql.strip()
-    if not cleaned:
-        raise ValueError("Generated SQL is empty.")
+ALLOWED_TABLES = {
+    "argo_floats",
+    "argo_profiles",
+    "argo_measurements",
+}
 
-    # Reject multiple statements separated by semicolons
-    statements = sqlglot.parse(cleaned, read="postgres")
-    non_empty = [stmt for stmt in statements if stmt is not None]
-    if len(non_empty) != 1:
-        raise ValueError("Expected a single SQL SELECT statement.")
 
-    parsed = non_empty[0]
+def validate_and_rewrite_sql(raw_sql: str, max_rows: int = 500) -> str:
+    """Validate a single read-only SELECT and enforce a maximum row limit."""
+    if not isinstance(raw_sql, str) or not raw_sql.strip():
+        raise ValueError("SQL must be a non-empty string")
+    if not isinstance(max_rows, int) or isinstance(max_rows, bool) or max_rows < 1:
+        raise ValueError("max_rows must be a positive integer")
 
-    is_select = isinstance(parsed, exp.Select)
-    is_cte_select = isinstance(parsed, exp.With) and isinstance(parsed.this, exp.Select)
-    if not (is_select or is_cte_select):
-        raise ValueError("Only read-only SELECT queries are allowed.")
+    try:
+        statements = sqlglot.parse(raw_sql, read="postgres")
+    except sqlglot.errors.ParseError as exc:
+        raise ValueError("Invalid PostgreSQL SQL") from exc
 
-    for forbidden in FORBIDDEN_NODES:
-        if parsed.find(forbidden) is not None:
-            raise ValueError(f"Disallowed SQL operation: {forbidden.__name__}")
+    if len(statements) != 1 or not isinstance(statements[0], exp.Select):
+        raise ValueError("Only a single read-only SELECT statement is allowed")
 
-    referenced_tables = {
-        table.name.lower()
-        for table in parsed.find_all(exp.Table)
-        if table.name
-    }
-    if not referenced_tables:
-        raise ValueError("SQL query must reference at least one ARGO table.")
-    if not referenced_tables.issubset(ALLOWED_TABLES):
-        invalid = sorted(referenced_tables - ALLOWED_TABLES)
-        raise ValueError(f"Reference to unauthorized table(s): {', '.join(invalid)}")
+    statement = statements[0]
+    for table in statement.find_all(exp.Table):
+        table_name = table.sql(dialect="postgres").lower()
+        if table_name not in ALLOWED_TABLES:
+            raise ValueError(f"Table is not allowed: {table_name}")
 
-    limit_cap = max_rows or settings.default_max_rows
-    target_select = parsed.this if is_cte_select else parsed
-    existing_limit = target_select.args.get("limit")
-
-    if existing_limit is None:
-        target_select.set("limit", exp.Limit(this=exp.Literal.number(limit_cap)))
-    else:
-        try:
-            current_val = int(existing_limit.expression.name)
-            if current_val > limit_cap:
-                target_select.set("limit", exp.Limit(this=exp.Literal.number(limit_cap)))
-        except (AttributeError, TypeError, ValueError):
-            target_select.set("limit", exp.Limit(this=exp.Literal.number(limit_cap)))
-
-    return parsed.sql(dialect="postgres", pretty=False)
+    return statement.limit(max_rows).sql(dialect="postgres")

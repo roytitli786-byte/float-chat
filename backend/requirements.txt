@@ -14,8 +14,12 @@ argopy>=0.1.15
 xarray>=2024.6.0
 netCDF4>=1.7.1
 gsw>=3.6.19
+pyarrow>=17.0.0
 
 # RAG, LLM & SQL Parsing
 chromadb>=0.5.3
 groq>=0.9.0
 sqlglot>=25.0.0
+
+# Testing
+pytest>=8.2.0
