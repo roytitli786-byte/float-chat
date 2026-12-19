@@ -25,8 +25,18 @@ def validate_and_rewrite_sql(raw_sql: str, max_rows: int = 500) -> str:
         raise ValueError("Only a single read-only SELECT statement is allowed")
 
     statement = statements[0]
+    cte_names = {
+        cte.alias_or_name.lower()
+        for cte in statement.find_all(exp.CTE)
+        if cte.alias_or_name
+    }
+
     for table in statement.find_all(exp.Table):
-        table_name = table.sql(dialect="postgres").lower()
+        table_name = (table.name or "").lower()
+        if not table_name:
+            continue
+        if table_name in cte_names:
+            continue
         if table_name not in ALLOWED_TABLES:
             raise ValueError(f"Table is not allowed: {table_name}")
 

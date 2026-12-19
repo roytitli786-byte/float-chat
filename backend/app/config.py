@@ -5,7 +5,7 @@ class Settings(BaseSettings):
     app_name: str = "FloatChat Backend"
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/floatchat"
     groq_api_key: str = ""
-    llm_model: str = "llama-3.1-8b-instant"
+    llm_model: str = "openai/gpt-oss-20b"
     chroma_persist_dir: str = "./chroma_data"
     argo_src: str = "erddap"  # e.g., "erddap" or "gdac"
     sync_lookback_days: int = 7

@@ -2,7 +2,7 @@ from datetime import datetime
 from sqlalchemy import Integer, BigInteger, SmallInteger, Float, String, DateTime, ForeignKey, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from geoalchemy2 import Geography
-from app.db.session import Base
+from app.db.sessions import Base
 
 
 class ArgoFloat(Base):

@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.db.session import get_db
+from app.db.sessions import get_db
 from app.ingestion.argo_fetcher import fetch_recent_argo_dataset
 from app.ingestion.qc_processor import extract_qc_records
 from app.ingestion.loader import get_latest_profile_timestamp, upsert_argo_records
@@ -60,8 +60,42 @@ def _build_answer_summary(intent, row_count: int, rows: list[dict]) -> str:
             "Try widening the region/time window or triggering a real-time sync."
         )
 
+    qc_note = "verified QC flags (1, 2)" if intent.strict_qc else "all QC flags"
+
+    # Compute overall means if aggregate/measurement metric columns exist
+    metric_specs = [
+        ("avg_temp_c", "Average temperature", "°C"),
+        ("temp_c", "Average temperature", "°C"),
+        ("avg_psal_psu", "Average salinity", "PSU"),
+        ("psal_psu", "Average salinity", "PSU"),
+        ("avg_depth_m", "Average depth", "m"),
+        ("depth_m", "Average depth", "m"),
+    ]
+    summary_bits: list[str] = []
+    seen_labels: set[str] = set()
+
+    for col, label, unit in metric_specs:
+        if label in seen_labels:
+            continue
+        vals = [r[col] for r in rows if isinstance(r.get(col), (int, float)) and not isinstance(r.get(col), bool)]
+        if vals:
+            mean_val = sum(vals) / len(vals)
+            summary_bits.append(f"{label}: {mean_val:.2f} {unit}")
+            seen_labels.add(label)
+
     wmo_ids = {r["wmo_id"] for r in rows if r.get("wmo_id") is not None}
     profile_ids = {r["profile_id"] for r in rows if r.get("profile_id") is not None}
+
+    if summary_bits:
+        scope = []
+        if intent.basin:
+            scope.append(f"in the {intent.basin}")
+        if profile_ids:
+            scope.append(f"across {len(profile_ids)} profile(s)")
+        elif row_count > 1:
+            scope.append(f"across {row_count} row(s)")
+        scope_str = f" {' '.join(scope)}" if scope else ""
+        return f"{', '.join(summary_bits)}{scope_str} using {qc_note}."
 
     parts = [f"Retrieved {row_count} ARGO measurement row(s)"]
     if profile_ids:
@@ -71,9 +105,7 @@ def _build_answer_summary(intent, row_count: int, rows: list[dict]) -> str:
     if intent.basin:
         parts.append(f"in the {intent.basin}")
 
-    qc_note = "verified QC flags (1, 2)" if intent.strict_qc else "all QC flags"
     return f"{' '.join(parts)} using {qc_note}."
-
 
 @app.get("/health")
 def health(db: Session = Depends(get_db)):

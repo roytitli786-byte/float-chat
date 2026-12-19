@@ -1,0 +1,49 @@
+from typing import Any
+
+def _format_metric_label(key: str) -> tuple[str, str]:
+    k = key.lower()
+    if "temp" in k:
+        return ("Average temperature" if k.startswith("avg_") else "Temperature", "°C")
+    if "psal" in k or "sal" in k:
+        return ("Average salinity" if k.startswith("avg_") else "PSU", "PSU")
+    if "depth" in k:
+        return ("Depth", "m")
+    if "pressure" in k or "pres" in k:
+        return ("Pressure", "dbar")
+    if "count" in k:
+        return (key.replace("_", " ").capitalize(), "")
+    return (key.replace("_", " ").replace("_", " ").capitalize(), "")
+
+def _summarize_rows(rows: list[dict[str, Any]], intent: Any) -> str | None:
+    if not rows:
+        return None
+
+    # 1. Single aggregate / summary row (most common NL2SQL case)
+    if len(rows) == 1:
+        row = rows[0]
+        metric_parts: list[str] = []
+        for key, val in row.items():
+            if val is None or key in {"profile_id", "wmo_id", "latitude", "longitude", "profile_timestamp"}:
+                continue
+            label, unit = _format_metric_label(key)
+            if isinstance(val, (int, float)) and not isinstance(val, bool):
+                formatted = f"{val:.2f}" if isinstance(val, float) else f"{val}"
+                suffix = f" {unit}" if unit else ""
+                metric_parts.append(f"{label}: {formatted}{suffix}")
+            else:
+                metric_parts.append(f"{label}: {val}")
+        if metric_parts:
+            basin_note = f" in {intent.basin}" if getattr(intent, "basin", None) else ""
+            return f"{', '.join(metric_parts)}{basin_note}."
+
+    # 2. Small tabular result (e.g., top N floats/profiles)
+    if len(rows) <= 5:
+        preview_lines = []
+        for idx, row in enumerate(rows, start=1):
+            bits = [f"{k}={round(v, 2) if isinstance(v, float) else v}" for k, v in list(row.items())[:4] if v is not None]
+            if bits:
+                preview_lines.append(f"{idx}. " + ", ".join(bits))
+        if preview_lines:
+            return "Top results:\n" + "\n".join(preview_lines)
+
+    return None
